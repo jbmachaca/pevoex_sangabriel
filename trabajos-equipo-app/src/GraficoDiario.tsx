@@ -8,8 +8,10 @@ interface Props {
   alElegir: (dia: string) => void;
 }
 
-const ALTO = 210;
-const M = { arriba: 22, abajo: 24, izq: 40 };
+const ALTO = 270;
+const BANDA_MIN = 17; // ancho mínimo por día para que la etiqueta girada se lea
+const BANDA_HORIZONTAL = 30; // desde aquí la cifra cabe sin girar
+const M = { arriba: 34, abajo: 24, izq: 40 };
 
 function escala(max: number): number[] {
   if (max <= 0) return [0, 1];
@@ -42,7 +44,7 @@ export function GraficoDiario({ filas, fechas, elegidos, alElegir }: Props) {
   const max = Math.max(0, ...valores);
   const marcas = escala(max);
   const tope = marcas.at(-1)!;
-  const ancho = Math.max(disponible, M.izq + fechas.length * 8);
+  const ancho = Math.max(disponible, M.izq + fechas.length * BANDA_MIN);
   const banda = (ancho - M.izq) / Math.max(1, fechas.length);
   const barra = Math.min(24, Math.max(3, banda - (banda > 12 ? 5 : 2)));
   // Si no caben todos los días, se empieza mostrando los más recientes.
@@ -50,6 +52,7 @@ export function GraficoDiario({ filas, fechas, elegidos, alElegir }: Props) {
     caja.current!.scrollLeft = ancho;
   }, [ancho]);
   const y = (v: number) => ALTO - M.abajo - (v / tope) * (ALTO - M.arriba - M.abajo);
+  const girada = banda < BANDA_HORIZONTAL;
   const cada = Math.ceil(46 / banda);
   const iMax = valores.indexOf(max);
   const dato = activo === null ? null : fechas[activo];
@@ -93,6 +96,14 @@ export function GraficoDiario({ filas, fechas, elegidos, alElegir }: Props) {
                       d={`M${x0} ${y(0)}V${y(valores[i]) + r}q0 ${-r} ${r} ${-r}h${barra - 2 * r}q${r} 0 ${r} ${r}V${y(0)}Z`}
                     />
                   )}
+                  <text
+                    className={'cifra' + (apagada ? ' apagada' : '')}
+                    {...(girada
+                      ? { transform: `translate(${x(i) + 5} ${y(valores[i]) - 5}) rotate(-90)` }
+                      : { x: x(i), y: y(valores[i]) - 6, textAnchor: 'middle' as const })}
+                  >
+                    {entero(valores[i])}
+                  </text>
                   {i % cada === 0 && x(i) > M.izq + 10 && x(i) < ancho - 14 && (
                     <text x={x(i)} y={ALTO - 6} textAnchor="middle">
                       {ddmm(d)}
@@ -101,11 +112,6 @@ export function GraficoDiario({ filas, fechas, elegidos, alElegir }: Props) {
                 </g>
               );
             })}
-            {max > 0 && (
-              <text className="cifra" x={Math.min(ancho - 14, Math.max(M.izq + 14, x(iMax)))} y={y(max) - 6} textAnchor="middle">
-                {entero(max)}
-              </text>
-            )}
           </svg>
           {dato && (
             <div className="globo" style={{ left: Math.min(ancho - 80, Math.max(80, x(activo!))) }}>

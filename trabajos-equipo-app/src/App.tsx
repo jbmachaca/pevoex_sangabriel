@@ -178,8 +178,8 @@ export function App() {
           <Tabla resumen={resumen} />
           <Nota resumen={resumen} />
           <div className="graficos">
-            <Rutas f={f} resumen={resumen} cambiar={cambiar} />
             <GraficoDiario filas={delPeriodo} fechas={visibles} elegidos={f.dias} alElegir={(d) => cambiar({ dias: f.dias.length === 1 && f.dias[0] === d ? [] : [d] })} />
+            <Rutas f={f} resumen={resumen} cambiar={cambiar} />
           </div>
         </main>
       </div>
